@@ -1,0 +1,7 @@
+build/
+*.o *.a *.so *.dylib
+*.csv *.jsonl
+.env
+.DS_Store
+cmake-build-*/
+_deps/

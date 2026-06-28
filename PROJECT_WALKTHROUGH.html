@@ -1,0 +1,1293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Binance LOB Capture HFT - Detailed Project Walkthrough</title>
+  <style>
+    :root {
+      --bg: #f7f9fc;
+      --paper: #ffffff;
+      --ink: #172033;
+      --muted: #5a667c;
+      --line: #d8dee9;
+      --code-bg: #101827;
+      --code-ink: #e8edf7;
+      --accent: #0b6bcb;
+      --accent-2: #008568;
+      --warn: #a45500;
+      --soft: #eef5ff;
+      --soft-2: #eefaf6;
+      --shadow: 0 16px 45px rgba(23, 32, 51, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(180deg, #eaf2ff 0, rgba(234, 242, 255, 0) 420px),
+        var(--bg);
+      font: 16px/1.65 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .page {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 32px 22px 80px;
+    }
+
+    header {
+      padding: 42px 0 28px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .eyebrow {
+      color: var(--accent-2);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+
+    h1, h2, h3, h4 {
+      line-height: 1.2;
+      margin: 0;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      max-width: 900px;
+      font-size: clamp(36px, 5vw, 64px);
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      font-size: 30px;
+      margin: 48px 0 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    h3 {
+      font-size: 22px;
+      margin: 30px 0 10px;
+    }
+
+    h4 {
+      font-size: 17px;
+      margin: 22px 0 8px;
+    }
+
+    p { margin: 0 0 14px; }
+
+    .lead {
+      max-width: 930px;
+      font-size: 20px;
+      color: var(--muted);
+      margin-bottom: 26px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    .meta {
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px 16px;
+      box-shadow: 0 8px 24px rgba(23, 32, 51, 0.04);
+    }
+
+    .meta strong {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    nav {
+      margin: 28px 0 34px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    nav h2 {
+      border: 0;
+      margin: 0 0 12px;
+      padding: 0;
+      font-size: 20px;
+    }
+
+    nav ol {
+      columns: 2;
+      column-gap: 36px;
+      margin: 0;
+      padding-left: 22px;
+    }
+
+    section {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 30px;
+      margin: 24px 0;
+    }
+
+    .plain-section {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      padding: 0;
+    }
+
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: var(--soft);
+      padding: 14px 16px;
+      border-radius: 6px;
+      margin: 18px 0;
+    }
+
+    .callout.green {
+      border-left-color: var(--accent-2);
+      background: var(--soft-2);
+    }
+
+    .callout.warn {
+      border-left-color: var(--warn);
+      background: #fff6e8;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+      font-size: .94em;
+      background: #eef1f6;
+      color: #1b2940;
+      padding: .14em .34em;
+      border-radius: 5px;
+    }
+
+    pre {
+      margin: 16px 0;
+      padding: 18px;
+      overflow-x: auto;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border-radius: 8px;
+      border: 1px solid #263149;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      border-radius: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 22px;
+      font-size: 15px;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      background: #f0f4fa;
+      font-weight: 700;
+    }
+
+    ul, ol {
+      margin: 0 0 16px 22px;
+      padding: 0;
+    }
+
+    li { margin: 7px 0; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+
+    .three-col {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+
+    .mini-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      background: #fbfcff;
+    }
+
+    .mini-card h3 {
+      font-size: 18px;
+      margin-top: 0;
+    }
+
+    .path {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .step {
+      background: #f3f7fc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 13px;
+      min-height: 112px;
+    }
+
+    .step strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--accent);
+    }
+
+    .footer {
+      color: var(--muted);
+      text-align: center;
+      margin-top: 36px;
+      font-size: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .meta-grid, .two-col, .three-col, .flow {
+        grid-template-columns: 1fr;
+      }
+
+      nav ol { columns: 1; }
+      section { padding: 22px; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .page { max-width: none; padding: 0; }
+      section, nav, .meta { box-shadow: none; break-inside: avoid; }
+      a { color: inherit; }
+      pre { white-space: pre-wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="eyebrow">Detailed code walkthrough</div>
+      <h1>Binance LOB Capture HFT</h1>
+      <p class="lead">
+        This document explains the project end to end: the financial market
+        concepts, the live capture workflow, the local order book logic, the
+        replay system, the C++17 implementation choices, and the exact build
+        and run commands.
+      </p>
+      <div class="meta-grid">
+        <div class="meta"><strong>Language</strong>C++17</div>
+        <div class="meta"><strong>Build</strong>CMake + Ninja</div>
+        <div class="meta"><strong>Networking</strong>Boost.Asio + Beast + OpenSSL</div>
+        <div class="meta"><strong>Data model</strong>Fixed-point int64 order book</div>
+      </div>
+    </header>
+
+    <nav aria-label="Table of contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#purpose">Project Purpose</a></li>
+        <li><a href="#financial-concepts">Financial Concepts</a></li>
+        <li><a href="#binance-data">Binance Data Concepts</a></li>
+        <li><a href="#outputs">Output Files and Schemas</a></li>
+        <li><a href="#architecture">Architecture Overview</a></li>
+        <li><a href="#build-run">Build and Run</a></li>
+        <li><a href="#walkthrough">Code Walkthrough</a></li>
+        <li><a href="#hot-path">Hot Path Design</a></li>
+        <li><a href="#orderbook">Order Book Logic</a></li>
+        <li><a href="#replay">Replay Mode</a></li>
+        <li><a href="#tests">Testing and Validation</a></li>
+        <li><a href="#benchmark">Independent Benchmark Results</a></li>
+        <li><a href="#ops">Operational Notes</a></li>
+      </ol>
+    </nav>
+
+    <section id="purpose">
+      <h2>Project Purpose</h2>
+      <p>
+        The application connects to Binance public market-data streams, records
+        every received market message into an audit CSV, and maintains a local
+        top-of-book view for each configured symbol. It is designed as a
+        production-style HFT capture tool: the live data path avoids unnecessary
+        heap allocation, uses fixed-size buffers, uses direct Linux system calls
+        for timestamping and file writes, and keeps all numeric price and
+        quantity values as scaled integers.
+      </p>
+      <p>
+        The main executable is <code>binance_capture</code>. It can run in two
+        modes:
+      </p>
+      <ul>
+        <li><strong>Live capture mode:</strong> connect to Binance, fetch a REST depth snapshot, subscribe to WebSocket streams, write market data and order-book CSV files.</li>
+        <li><strong>Replay mode:</strong> read a saved market-data CSV and snapshot sidecar, rebuild the order-book CSV without making any network calls.</li>
+      </ul>
+      <div class="callout green">
+        <strong>Simple mental model:</strong> the market CSV is the raw audit
+        trail, while the order-book CSV is the processed state derived from that
+        audit trail.
+      </div>
+    </section>
+
+    <section id="financial-concepts">
+      <h2>Financial Concepts</h2>
+
+      <h3>Market Data</h3>
+      <p>
+        Market data is the stream of information published by an exchange about
+        trading activity and available liquidity. In this project, market data
+        mainly means three Binance stream types:
+      </p>
+      <ul>
+        <li><strong>Trades:</strong> completed transactions between a buyer and a seller.</li>
+        <li><strong>Depth diffs:</strong> incremental order-book updates.</li>
+        <li><strong>Depth5 snapshots:</strong> periodic top-5 bid/ask snapshots.</li>
+      </ul>
+
+      <h3>Limit Order Book</h3>
+      <p>
+        A limit order book, often shortened to LOB, is the exchange's live list
+        of resting buy and sell orders. It has two sides:
+      </p>
+      <ul>
+        <li><strong>Bids:</strong> buy interest. The best bid is the highest price someone is currently willing to pay.</li>
+        <li><strong>Asks:</strong> sell interest. The best ask is the lowest price someone is currently willing to sell for.</li>
+      </ul>
+      <p>
+        The difference between best ask and best bid is called the
+        <strong>spread</strong>. A tight spread usually means the market is more
+        liquid. The quantities at each price level show how much liquidity is
+        available at that price.
+      </p>
+
+      <h3>Top of Book and Top 5</h3>
+      <p>
+        The top of book is the best bid and best ask. This project writes the
+        top five bid price levels and top five ask price levels after each
+        accepted book event. That gives a compact view of near-touch liquidity:
+        where the immediately tradable prices are and how much quantity is
+        available around them.
+      </p>
+
+      <h3>Depth Updates</h3>
+      <p>
+        Binance depth updates tell the program that a price level changed. A
+        quantity of zero means the level should be removed. A positive quantity
+        means the level should be inserted or replaced with that new size.
+      </p>
+      <pre><code>Bid update: ["67250.00", "0.75000000"]
+Meaning: there is now 0.75 BTC of buy liquidity at 67250.00.
+
+Ask update: ["67260.00", "0.00000000"]
+Meaning: remove the ask level at 67260.00.</code></pre>
+
+      <h3>Trades vs Book Updates</h3>
+      <p>
+        A trade is an already completed transaction. It is valuable audit data,
+        but it is not the same thing as a book update. This implementation
+        records trades in the market-data file and can emit an order-book row
+        with a trade type marker when the book is seeded. The trade itself does
+        not directly change bid and ask levels; the exchange sends book updates
+        separately.
+      </p>
+
+      <h3>Spot vs USD-M</h3>
+      <p>
+        Spot trading means buying and selling the asset directly, such as
+        BTC/USDT on the spot market. USD-M futures are derivative contracts
+        margined and settled in USDT or another USD-pegged asset. The public
+        stream formats are similar enough for a shared processing pipeline, but
+        USD-M depth diffs can carry <code>pu</code>, a previous-update-id field
+        that must chain correctly to the last accepted update.
+      </p>
+    </section>
+
+    <section id="binance-data">
+      <h2>Binance Data Concepts</h2>
+
+      <h3>Combined WebSocket Streams</h3>
+      <p>
+        The application subscribes to Binance combined stream URLs. A combined
+        stream wraps each payload in an envelope:
+      </p>
+      <pre><code>{
+  "stream": "btcusdt@depth5@100ms",
+  "data": {
+    "...": "actual Binance event"
+  }
+}</code></pre>
+      <p>
+        The <code>stream</code> field tells the program which symbol and stream
+        type the message belongs to. The <code>data</code> field is the actual
+        trade, depth diff, or depth5 payload.
+      </p>
+
+      <h3>Stream Kinds</h3>
+      <table>
+        <thead>
+          <tr><th>Stream kind</th><th>Binance example</th><th>How the project uses it</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>depth_diff</code></td>
+            <td><code>btcusdt@depth@100ms</code></td>
+            <td>Applies incremental bid/ask changes to the local order book.</td>
+          </tr>
+          <tr>
+            <td><code>depth5</code></td>
+            <td><code>btcusdt@depth5@100ms</code></td>
+            <td>Refreshes the visible top-five region of the local book.</td>
+          </tr>
+          <tr>
+            <td><code>trade</code></td>
+            <td><code>btcusdt@trade</code></td>
+            <td>Audited in market CSV; may emit a trade-marked LOB row when the book is seeded.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Update IDs</h3>
+      <p>
+        Order-book streams include update identifiers so the receiver can detect
+        gaps. A local book is only trustworthy when every update has been
+        applied in the correct sequence.
+      </p>
+      <ul>
+        <li><code>lastUpdateId</code> comes from the REST snapshot and identifies the book state returned by REST.</li>
+        <li><code>U</code> is the first update id covered by a depth diff.</li>
+        <li><code>u</code> is the final update id covered by a depth diff.</li>
+        <li><code>pu</code> is used by USD-M futures to point to the previous update id.</li>
+      </ul>
+      <div class="callout warn">
+        <strong>Why gaps matter:</strong> if one depth message is missed, the
+        book can become wrong. The code detects sequence gaps and marks the
+        book unseeded until it can be seeded again.
+      </div>
+    </section>
+
+    <section id="outputs">
+      <h2>Output Files and Schemas</h2>
+
+      <h3>Market Data CSV</h3>
+      <p>
+        The market-data CSV is the audit log. It records every successfully
+        parsed WebSocket message in receive order, including the minified JSON
+        payload.
+      </p>
+      <pre><code>recv_tsec,recv_tnsec,venue,stream_kind,shard_id,conn_epoch,conn_seq,symbol,payload_json</code></pre>
+      <table>
+        <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>recv_tsec</code>, <code>recv_tnsec</code></td><td>Wall-clock receive timestamp split into seconds and nanoseconds.</td></tr>
+          <tr><td><code>venue</code></td><td><code>spot</code> or <code>usdm</code>.</td></tr>
+          <tr><td><code>stream_kind</code></td><td><code>depth_diff</code>, <code>depth5</code>, <code>trade</code>, or <code>unknown</code>.</td></tr>
+          <tr><td><code>shard_id</code></td><td>Stream shard identifier. This implementation uses shard 0 by default.</td></tr>
+          <tr><td><code>conn_epoch</code></td><td>Connection generation. It increments after reconnects.</td></tr>
+          <tr><td><code>conn_seq</code></td><td>Message sequence number inside a connection epoch.</td></tr>
+          <tr><td><code>symbol</code></td><td>Uppercase trading symbol, such as <code>BTCUSDT</code>.</td></tr>
+          <tr><td><code>payload_json</code></td><td>The Binance inner payload, minified and RFC 4180 CSV escaped.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Order-Book CSV</h3>
+      <p>
+        The order-book CSV is the processed state output. It is emitted after
+        accepted book events and contains the top five bid and ask levels.
+      </p>
+      <pre><code>tsec,tnsec,seqNo,id,type,side,bid0,bid1,bid2,bid3,bid4,bid_size0,bid_size1,bid_size2,bid_size3,bid_size4,ask0,ask1,ask2,ask3,ask4,ask_size0,ask_size1,ask_size2,ask_size3,ask_size4</code></pre>
+      <table>
+        <thead><tr><th>Column group</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>tsec</code>, <code>tnsec</code></td><td>Timestamp copied from the WebSocket receive timestamp.</td></tr>
+          <tr><td><code>seqNo</code></td><td>Local order-book row sequence number.</td></tr>
+          <tr><td><code>id</code></td><td>Instrument id assigned internally for the symbol.</td></tr>
+          <tr><td><code>type</code></td><td><code>D</code> for depth diff, <code>S</code> for depth5 snapshot, <code>T</code> for trade-marked row.</td></tr>
+          <tr><td><code>side</code></td><td><code>N</code> for neutral book updates; <code>B</code> or <code>S</code> for trade side annotation.</td></tr>
+          <tr><td><code>bid0..bid4</code></td><td>Best five bid prices as scaled integers, highest first.</td></tr>
+          <tr><td><code>bid_size0..bid_size4</code></td><td>Quantities at the best five bid prices.</td></tr>
+          <tr><td><code>ask0..ask4</code></td><td>Best five ask prices as scaled integers, lowest first.</td></tr>
+          <tr><td><code>ask_size0..ask_size4</code></td><td>Quantities at the best five ask prices.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Snapshot Sidecar</h3>
+      <p>
+        The sidecar is a JSON Lines file used to make replay deterministic. It
+        stores the REST snapshot in already-scaled integer form:
+      </p>
+      <pre><code>{"symbol":"BTCUSDT","lastUpdateId":12345,"bids":[["6725000000000","100000000"]],"asks":[["6725100000000","200000000"]]}</code></pre>
+
+      <h3>Current File Names</h3>
+      <pre><code>output/
+  market_data_spot_BTCUSDT_YYYY-MM-DD.csv
+  market_data_spot_BTCUSDT_YYYY-MM-DD_orderbook.csv
+  snapshots_spot_BTCUSDT_YYYY-MM-DD.jsonl</code></pre>
+      <p class="small">
+        For multi-symbol live runs, market and order-book CSVs are written per
+        symbol. The snapshot sidecar uses the symbol name for a single-symbol
+        run and <code>ALL</code> for a multi-symbol run.
+      </p>
+    </section>
+
+    <section id="architecture">
+      <h2>Architecture Overview</h2>
+      <p>
+        The application is split into a small number of focused components. The
+        goal is to move data from network to disk while doing just enough work
+        to maintain a correct local book.
+      </p>
+
+      <div class="flow">
+        <div class="step"><strong>1. REST</strong>Fetch an initial depth snapshot for each symbol.</div>
+        <div class="step"><strong>2. WebSocket</strong>Read combined stream frames from Binance over TLS.</div>
+        <div class="step"><strong>3. Queue</strong>Pass pooled message frames from I/O thread to processor thread.</div>
+        <div class="step"><strong>4. Processor</strong>Parse JSON, write audit rows, update books.</div>
+        <div class="step"><strong>5. Writers</strong>Flush buffered CSV rows and snapshot JSONL to disk.</div>
+      </div>
+
+      <h3>Thread Model</h3>
+      <p>
+        Live capture uses two main threads:
+      </p>
+      <ul>
+        <li><strong>I/O thread:</strong> owns the asynchronous WebSocket connection and receives messages.</li>
+        <li><strong>Processor thread:</strong> consumes messages, parses JSON, updates books, and writes CSV rows.</li>
+      </ul>
+      <p>
+        The queue between them is an SPSC queue, which means single producer,
+        single consumer. Because only one thread pushes and only one thread pops,
+        the queue can be much simpler and faster than a general multi-producer,
+        multi-consumer queue.
+      </p>
+
+      <h3>Why Separate I/O and Processing?</h3>
+      <p>
+        Network reads should not wait for disk writes or JSON processing. By
+        separating the threads, the WebSocket read loop can keep receiving data
+        while the processor drains work from the queue. This is a common design
+        in low-latency systems: isolate the unpredictable parts and keep the hot
+        path simple.
+      </p>
+    </section>
+
+    <section id="build-run">
+      <h2>Build and Run</h2>
+
+      <h3>Linux or WSL Dependencies</h3>
+      <pre><code>sudo apt-get update
+sudo apt-get install -y \
+  cmake ninja-build g++-12 \
+  libssl-dev libboost-all-dev zlib1g-dev</code></pre>
+
+      <h3>Release Build</h3>
+      <pre><code>cd binance-lob-capture-hft
+cmake -B build -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CXX_COMPILER=g++-12 \
+  -DBUILD_TESTS=ON
+cmake --build build --parallel</code></pre>
+
+      <h3>Run Tests</h3>
+      <pre><code>ctest --test-dir build --output-on-failure</code></pre>
+
+      <h3>Live Spot Capture</h3>
+      <pre><code>./build/binance_capture \
+  --venue spot \
+  --symbols BTCUSDT \
+  --duration 120 \
+  --output-dir ./output</code></pre>
+
+      <h3>Live USD-M Capture</h3>
+      <pre><code>./build/binance_capture \
+  --venue usdm \
+  --symbols BTCUSDT \
+  --duration 120 \
+  --output-dir ./output</code></pre>
+
+      <h3>Replay</h3>
+      <pre><code>./build/binance_capture \
+  --replay ./output/market_data_spot_BTCUSDT_YYYY-MM-DD.csv \
+  --snapshot-log ./output/snapshots_spot_BTCUSDT_YYYY-MM-DD.jsonl \
+  --venue spot \
+  --output-dir ./replay_output</code></pre>
+
+      <h3>Windows Without Changing Code</h3>
+      <p>
+        On Windows, use WSL Ubuntu. The project is written for Linux system
+        APIs such as <code>clock_gettime</code>, <code>writev</code>,
+        <code>pthread_setaffinity_np</code>, and OpenSSL certificate paths.
+        WSL lets the code build and run as Linux code without changing the
+        project structure.
+      </p>
+      <pre><code>wsl --install -d Ubuntu-22.04
+wsl
+cd /mnt/c/Users/ysidh/OneDrive/Documents/binance-lob-capture/binance-lob-capture-hft
+sudo apt-get update
+sudo apt-get install -y cmake ninja-build g++-12 libssl-dev libboost-all-dev zlib1g-dev
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-12 -DBUILD_TESTS=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure</code></pre>
+    </section>
+
+    <section id="walkthrough">
+      <h2>Code Walkthrough</h2>
+
+      <h3>Repository Map</h3>
+      <table>
+        <thead><tr><th>Path</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td class="path">CMakeLists.txt</td><td>Defines the C++17 build, dependencies, compiler flags, executable, library, and tests.</td></tr>
+          <tr><td class="path">src/main.cpp</td><td>Parses CLI arguments and dispatches to live capture or replay mode.</td></tr>
+          <tr><td class="path">include/binance_capture/events.hpp</td><td>Shared enums, constants, message structs, timestamp helpers, symbol table, and metrics declarations.</td></tr>
+          <tr><td class="path">include/binance_capture/binance_client.hpp</td><td>Declares the WebSocket client, processor, REST snapshot function, and application wrapper.</td></tr>
+          <tr><td class="path">src/binance_client.cpp</td><td>Implements live capture: REST, WebSocket, parsing, book updates, CSV output, signal handling, reconnects.</td></tr>
+          <tr><td class="path">include/binance_capture/order_book.hpp</td><td>Flat-array local order-book implementation.</td></tr>
+          <tr><td class="path">include/binance_capture/fast_io.hpp</td><td>Fast integer formatting, CSV row builder, and ring-buffered file writer.</td></tr>
+          <tr><td class="path">include/binance_capture/spsc_queue.hpp</td><td>Single-producer/single-consumer lock-free ring queue.</td></tr>
+          <tr><td class="path">include/binance_capture/pool_allocator.hpp</td><td>Fixed-size slab pool for reusable message frames.</td></tr>
+          <tr><td class="path">include/binance_capture/decimal.hpp and src/decimal.cpp</td><td>Exact decimal-string to scaled-int64 conversion.</td></tr>
+          <tr><td class="path">src/replay.cpp</td><td>Regenerates order-book output from saved market CSV and snapshot JSONL.</td></tr>
+          <tr><td class="path">src/metrics.cpp</td><td>Prints counters and latency histogram at shutdown.</td></tr>
+          <tr><td class="path">tests/unit_tests.cpp</td><td>Unit tests for decimal parsing, CSV, book behavior, queue behavior, pool behavior, and metrics.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>CMakeLists.txt</h3>
+      <p>
+        The build file sets <code>CMAKE_CXX_STANDARD</code> to 17 and disables
+        compiler extensions using <code>CMAKE_CXX_EXTENSIONS OFF</code>. That
+        means the project is compiled as standard C++17, while still using
+        platform-specific Linux APIs through normal headers.
+      </p>
+      <p>
+        Release builds use optimization flags such as <code>-O3</code>,
+        <code>-march=native</code>, <code>-funroll-loops</code>, and
+        <code>-flto</code>. These are chosen for throughput and lower CPU cost.
+        Debug builds use AddressSanitizer and UndefinedBehaviorSanitizer so
+        memory and undefined-behavior issues can be detected during validation.
+      </p>
+      <p>
+        Dependencies are:
+      </p>
+      <ul>
+        <li><strong>Boost.Asio and Boost.Beast:</strong> asynchronous networking, HTTP, WebSocket, and TLS stream support.</li>
+        <li><strong>OpenSSL:</strong> TLS and certificate verification.</li>
+        <li><strong>RapidJSON:</strong> fast JSON parsing and serialization.</li>
+        <li><strong>Catch2:</strong> unit testing, enabled only when tests are built.</li>
+      </ul>
+
+      <h3>src/main.cpp</h3>
+      <p>
+        <code>main.cpp</code> is intentionally small. It reads command-line
+        options into a <code>Config</code> struct, creates
+        <code>CaptureApp</code>, and chooses mode:
+      </p>
+      <pre><code>bool replay = !cfg.replay_csv.empty();
+CaptureApp app(std::move(cfg));
+if (replay) app.run_replay();
+else        app.run_live();</code></pre>
+      <p>
+        This keeps command parsing separate from the capture logic. Most
+        production command-line programs follow this pattern: parse
+        configuration at the edge, then pass a typed configuration object into
+        the core application.
+      </p>
+
+      <h3>events.hpp</h3>
+      <p>
+        <code>events.hpp</code> is the shared vocabulary of the project. It
+        defines what a venue is, what a stream kind is, how timestamps are
+        represented, what a parsed depth event looks like, and how symbol names
+        are mapped to compact integer indexes.
+      </p>
+      <p>
+        Important types:
+      </p>
+      <ul>
+        <li><code>Venue</code>: distinguishes Spot and USD-M.</li>
+        <li><code>StreamKind</code>: classifies messages as depth diff, depth5, trade, or unknown.</li>
+        <li><code>Timestamp</code>: stores seconds and nanoseconds.</li>
+        <li><code>ScaledLevel</code>: one price level as fixed-point price and quantity.</li>
+        <li><code>DepthEvent</code>: parsed bid/ask updates plus update ids.</li>
+        <li><code>Snapshot</code>: full REST snapshot used to seed the local book.</li>
+        <li><code>MsgFrame</code>: raw WebSocket frame stored in a reusable pool object.</li>
+        <li><code>ParsedMessage</code>: transient parsed message used by the processor.</li>
+        <li><code>BookTop5</code>: compact top-five output structure.</li>
+        <li><code>Config</code>: runtime options from the CLI.</li>
+      </ul>
+
+      <h3>binance_client.hpp and binance_client.cpp</h3>
+      <p>
+        These files implement the live system. They contain three major pieces:
+      </p>
+      <ul>
+        <li><code>WsClient</code>: connects to Binance WebSocket and reads raw messages.</li>
+        <li><code>Processor</code>: parses messages, writes CSV rows, and updates order books.</li>
+        <li><code>CaptureApp</code>: wires together REST, WebSocket, queues, writers, signal handling, and shutdown.</li>
+      </ul>
+
+      <h4>WebSocket Client</h4>
+      <p>
+        <code>WsClient</code> uses Boost.Beast over an OpenSSL TLS stream. It
+        resolves the host, opens a TCP connection, performs TLS handshake, then
+        performs the WebSocket handshake. It sets Server Name Indication (SNI)
+        so TLS certificate validation works correctly with Binance hosts.
+      </p>
+      <p>
+        After each successful read, the client captures a timestamp immediately
+        and copies the received payload into a pooled <code>MsgFrame</code>. The
+        frame pointer is pushed to the SPSC queue for the processor thread.
+      </p>
+
+      <h4>Processor</h4>
+      <p>
+        <code>Processor::run()</code> is a loop that pops frames from the queue.
+        For each frame, <code>process()</code> calls <code>parse_frame()</code>,
+        writes the market-data row, releases the frame back to the pool, applies
+        the book update, and emits an order-book row if appropriate.
+      </p>
+      <p>
+        The parser uses RapidJSON in-situ parsing. In-situ means the JSON parser
+        is allowed to temporarily modify the input buffer while parsing it. This
+        saves allocations and copies, but it also means the raw payload buffer
+        must remain writable.
+      </p>
+
+      <h4>REST Snapshot Fetch</h4>
+      <p>
+        <code>fetch_rest_snapshot()</code> sends an HTTPS GET request to the
+        Binance depth endpoint. It parses <code>lastUpdateId</code>,
+        <code>bids</code>, and <code>asks</code>, converts decimal strings to
+        scaled integers, and returns a <code>Snapshot</code>.
+      </p>
+      <p>
+        <code>CaptureApp::run_live()</code> loads that snapshot into the
+        processor before WebSocket data begins to drive the local book. It also
+        writes the snapshot into a JSONL sidecar for deterministic replay.
+      </p>
+    </section>
+
+    <section id="hot-path">
+      <h2>Hot Path Design</h2>
+      <p>
+        The hot path is the part of the program that runs for every incoming
+        WebSocket message. The project tries to make this path predictable:
+        fixed buffers, no unnecessary dynamic allocation, compact data
+        structures, and batched file writes.
+      </p>
+
+      <div class="three-col">
+        <div class="mini-card">
+          <h3>Frame Pool</h3>
+          <p>
+            <code>SlabPool&lt;MsgFrame, 1024&gt;</code> pre-allocates message
+            frames. The I/O thread borrows a frame, fills it, and the processor
+            returns it after parsing.
+          </p>
+        </div>
+        <div class="mini-card">
+          <h3>SPSC Queue</h3>
+          <p>
+            The queue only supports one producer and one consumer. That removes
+            the need for heavier locks or multi-producer coordination.
+          </p>
+        </div>
+        <div class="mini-card">
+          <h3>Ring Writer</h3>
+          <p>
+            CSV rows are copied into a 4 MB ring buffer and flushed in batches,
+            reducing the number of system calls.
+          </p>
+        </div>
+      </div>
+
+      <h3>Fixed-Point Integers</h3>
+      <p>
+        Prices and quantities are stored as <code>int64_t</code> after scaling.
+        This avoids binary floating-point rounding problems. For example, if
+        the scale is <code>100000000</code>, then:
+      </p>
+      <pre><code>"50000.12345678" becomes 5000012345678
+"0.25000000" becomes 25000000</code></pre>
+      <p>
+        This is especially important in finance because one rounding error can
+        make a price level, size, or comparison wrong.
+      </p>
+
+      <h3>Branch Prediction Hints</h3>
+      <p>
+        The code uses macros such as <code>LIKELY</code> and
+        <code>UNLIKELY</code>. These tell the compiler which branches are
+        expected to be common. For example, valid messages are common; parse
+        failures are rare. These hints can help the CPU instruction pipeline
+        stay efficient in tight loops.
+      </p>
+
+      <h3>Cache-Friendly Layout</h3>
+      <p>
+        Several structures use aligned storage and flat arrays. CPUs are fastest
+        when reading memory sequentially. A flat array of price levels is easier
+        for the CPU cache than a tree made of individually allocated nodes.
+      </p>
+    </section>
+
+    <section id="orderbook">
+      <h2>Order Book Logic</h2>
+
+      <h3>Data Structure</h3>
+      <p>
+        <code>OrderBook</code> keeps bids and asks in two fixed arrays:
+      </p>
+      <pre><code>ScaledLevel bids_[MAX_BOOK_DEPTH]; // sorted descending
+ScaledLevel asks_[MAX_BOOK_DEPTH]; // sorted ascending</code></pre>
+      <p>
+        Bids are sorted highest price first. Asks are sorted lowest price first.
+        Because the best prices are always at index zero, extracting top five is
+        simple and fast.
+      </p>
+
+      <h3>Loading the REST Snapshot</h3>
+      <p>
+        <code>load_snapshot()</code> clears the current book and inserts all
+        snapshot bid and ask levels. It then sets <code>last_update_id_</code>
+        to the snapshot's <code>lastUpdateId</code> and marks the book as
+        seeded.
+      </p>
+
+      <h3>Applying a Depth Diff</h3>
+      <p>
+        A diff is only applied when the book is seeded and the update id is not
+        stale. The project checks:
+      </p>
+      <ul>
+        <li>If <code>u &lt;= last_update_id_</code>, the diff is stale and ignored.</li>
+        <li>If <code>U &gt; last_update_id_ + 1</code>, a gap is detected and resync is triggered.</li>
+        <li>If <code>pu</code> exists and does not match <code>last_update_id_</code>, USD-M sequence continuity failed.</li>
+      </ul>
+      <p>
+        Each bid and ask level is then upserted. Upsert means update if it
+        exists, insert if it does not exist, and remove if the new quantity is
+        zero.
+      </p>
+
+      <h3>Applying Depth5</h3>
+      <p>
+        A depth5 message is a top-five refresh. The implementation refreshes the
+        visible top region and can seed the book if it was not already seeded.
+        It also replays any buffered pending diffs when seeding completes.
+      </p>
+
+      <h3>Why Use Arrays Instead of std::map?</h3>
+      <p>
+        A <code>std::map</code> is easy to reason about, but each node is a
+        separate heap allocation. In low-latency systems, many tiny allocations
+        and pointer jumps can cost more than a compact array plus
+        <code>memmove</code>. This project chooses flat arrays because book
+        depth is bounded and top-five extraction is extremely frequent.
+      </p>
+    </section>
+
+    <section id="replay">
+      <h2>Replay Mode</h2>
+      <p>
+        Replay mode is implemented in <code>src/replay.cpp</code>. It is used
+        to regenerate order-book output from previously captured market-data
+        rows. This is valuable for testing, debugging, and auditability.
+      </p>
+
+      <h3>Replay Inputs</h3>
+      <ul>
+        <li><strong>Market-data CSV:</strong> the audit trail of received WebSocket messages.</li>
+        <li><strong>Snapshot sidecar:</strong> the initial REST book snapshot in pre-scaled integer form.</li>
+      </ul>
+
+      <h3>Replay Steps</h3>
+      <ol>
+        <li>Load snapshots from the JSONL sidecar.</li>
+        <li>Initialize one order book per symbol.</li>
+        <li>Open the market-data CSV and parse each row.</li>
+        <li>Parse the <code>payload_json</code> field with RapidJSON.</li>
+        <li>Apply depth diffs and depth5 updates to the local book.</li>
+        <li>Write top-five order-book rows using the same 26-column schema.</li>
+      </ol>
+
+      <h3>CSV Parsing</h3>
+      <p>
+        Market-data rows contain JSON in one CSV field. JSON can contain commas
+        and quotes, so replay cannot split lines with a simple
+        <code>line.find(',')</code>. The replay code uses an RFC 4180-aware
+        tokenizer that understands quoted fields and escaped quotes.
+      </p>
+
+      <h3>Determinism</h3>
+      <p>
+        Deterministic replay means the same input files should produce the same
+        order-book result. This is why the snapshot sidecar stores scaled
+        integer values directly. Replay does not depend on current exchange
+        state, current time except for the output filename date, or live network
+        availability.
+      </p>
+    </section>
+
+    <section id="tests">
+      <h2>Testing and Validation</h2>
+      <p>
+        The project includes Catch2 unit tests. The tests cover the pieces that
+        are easiest to break and most important for correctness.
+      </p>
+
+      <table>
+        <thead><tr><th>Test area</th><th>What it proves</th></tr></thead>
+        <tbody>
+          <tr><td>Decimal parsing</td><td>Prices and quantities scale correctly, reject invalid precision, and detect overflow.</td></tr>
+          <tr><td>CSV row builder</td><td>Rows have the correct number of columns and JSON strings are quoted safely.</td></tr>
+          <tr><td>Ring file writer</td><td>Buffered file output writes complete lines.</td></tr>
+          <tr><td>StackArray</td><td>Fixed-capacity arrays push and iterate correctly.</td></tr>
+          <tr><td>SlabPool</td><td>Message frame allocation and release works without heap churn.</td></tr>
+          <tr><td>OrderBook</td><td>Depth5 seeding, remove-on-zero, sorting, epoch reset, stale diff handling, and gap detection work.</td></tr>
+          <tr><td>SPSC queue</td><td>Single-threaded and threaded FIFO behavior is correct.</td></tr>
+          <tr><td>Symbol table</td><td>Symbols map to stable compact indexes.</td></tr>
+          <tr><td>Metrics</td><td>Latency buckets and counters update as expected.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Recommended Validation Commands</h3>
+      <pre><code>cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-12 -DBUILD_TESTS=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure</code></pre>
+
+      <h3>Manual Output Checks</h3>
+      <p>
+        After a live or replay run, useful checks are:
+      </p>
+      <ul>
+        <li>Market CSV header exactly matches the 9-column schema.</li>
+        <li>Every market row has 9 CSV columns.</li>
+        <li>Order-book CSV header exactly matches the 26-column schema.</li>
+        <li>Every order-book row has 26 CSV columns.</li>
+        <li>Best bid is lower than best ask when both are present.</li>
+        <li>Snapshot JSONL exists and contains at least one line per captured symbol.</li>
+      </ul>
+    </section>
+
+    <section id="benchmark">
+      <h2>Independent Benchmark Results</h2>
+      <p>
+        This benchmark was run against the HFT implementation only. It was a
+        live Binance Spot capture for <code>BTCUSDT</code>, using the Release
+        binary built with GCC 12 and C++17. The benchmark captures the program's
+        own shutdown metrics, including cumulative p-values in the latency
+        histogram, plus operating-system timing from <code>/usr/bin/time</code>.
+      </p>
+
+      <div class="callout">
+        <strong>Benchmark command:</strong>
+        <code>./build/binance_capture --venue spot --symbols BTCUSDT --duration 60 --output-dir benchmark_hft_live</code>
+      </div>
+
+      <h3>Run Summary</h3>
+      <table>
+        <thead>
+          <tr><th>Item</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Venue</td><td>Binance Spot</td></tr>
+          <tr><td>Symbol</td><td><code>BTCUSDT</code></td></tr>
+          <tr><td>Configured duration</td><td>60 seconds</td></tr>
+          <tr><td>Observed elapsed time</td><td>1:03.06 wall-clock</td></tr>
+          <tr><td>User CPU time</td><td>59.96 seconds</td></tr>
+          <tr><td>System CPU time</td><td>0.47 seconds</td></tr>
+          <tr><td>CPU utilization</td><td>95%</td></tr>
+          <tr><td>Maximum resident set size</td><td>22,360 KB</td></tr>
+          <tr><td>Output directory</td><td><code>benchmark_hft_live/</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3>Application Counters</h3>
+      <table>
+        <thead>
+          <tr><th>Metric</th><th>Value</th><th>Meaning</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>msgs_received</code></td><td>2,439</td><td>Total WebSocket messages processed.</td></tr>
+          <tr><td><code>depth_diff</code></td><td>594</td><td>Incremental book-diff messages.</td></tr>
+          <tr><td><code>depth5</code></td><td>594</td><td>Top-five depth refresh messages.</td></tr>
+          <tr><td><code>trade</code></td><td>1,251</td><td>Trade messages audited in the market CSV.</td></tr>
+          <tr><td><code>parse_errors</code></td><td>0</td><td>No malformed JSON or schema parse failures.</td></tr>
+          <tr><td><code>reconnects</code></td><td>0</td><td>The WebSocket stayed connected during the run.</td></tr>
+          <tr><td><code>resync_count</code></td><td>1</td><td>One startup sequence gap was detected after the REST snapshot.</td></tr>
+          <tr><td><code>mkt_rows</code></td><td>2,439</td><td>Market-data CSV rows written, excluding header.</td></tr>
+          <tr><td><code>lob_rows</code></td><td>2,438</td><td>Order-book rows written, excluding header.</td></tr>
+          <tr><td><code>spsc_spins</code></td><td>0</td><td>The producer did not have to wait on a full queue.</td></tr>
+          <tr><td><code>frame_oversized</code></td><td>0</td><td>No WebSocket frames exceeded the fixed frame buffer.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Latency Percentiles</h3>
+      <p>
+        Latency here means processor hot-path time from the start of
+        <code>Processor::process()</code> until the message has been parsed,
+        the market CSV row has been staged, the order book has been updated if
+        applicable, and the latency sample has been recorded. The histogram uses
+        100 ns buckets and prints cumulative p-values.
+      </p>
+      <table>
+        <thead>
+          <tr><th>Percentile</th><th>Observed value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>p50</td><td>≈ 12,600 ns</td></tr>
+          <tr><td>p90 region</td><td>≈ 46,400 ns</td></tr>
+          <tr><td>p95 region</td><td>≈ 58,300 ns</td></tr>
+          <tr><td>p99</td><td>≈ 100,100 ns, overflow bucket boundary</td></tr>
+          <tr><td>p999</td><td>≈ 100,100 ns, overflow bucket boundary</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Representative Histogram Rows</h3>
+      <p>
+        The full metrics log contains many non-empty 100 ns buckets. The rows
+        below show the beginning of the distribution, the median region, the
+        p90 region, and the tail. The <code>p</code> value is cumulative: for
+        example, <code>p50.0</code> means roughly half of the measured messages
+        completed at or below that bucket boundary.
+      </p>
+      <pre><code>── Latency histogram (msg→CSV, 100ns buckets) ──
+  &lt;  2200 ns :       19  (p0.8)
+  &lt;  2300 ns :       86  (p4.3)
+  &lt;  2400 ns :      108  (p8.7)
+  &lt;  2500 ns :       94  (p12.6)
+  &lt;  2600 ns :       77  (p15.7)
+  ...
+  &lt; 12400 ns :        6  (p49.9)
+  &lt; 12600 ns :        3  (p50.0)
+  &lt; 12800 ns :        7  (p50.4)
+  ...
+  &lt; 46400 ns :        4  (p90.0)
+  &lt; 47000 ns :        5  (p90.7)
+  ...
+  &lt; 58300 ns :        1  (p95.0)
+  &lt; 64000 ns :        4  (p96.3)
+  &lt; 78300 ns :        2  (p98.0)
+  &lt; 99300 ns :        1  (p98.8)
+  &gt; 100000 ns :       30  (overflow)
+
+  p50  ≈ 12600 ns
+  p99  ≈ 100100 ns
+  p999 ≈ 100100 ns</code></pre>
+
+      <h3>Raw Metrics Block</h3>
+      <pre><code>══════════════ METRICS ══════════════
+ msgs_received  = 2439
+ depth_diff     = 594
+ depth5         = 594
+ trade          = 1251
+ parse_errors   = 0
+ reconnects     = 0
+ seq_gaps       = 0
+ resync_count   = 1
+ stale_events   = 0
+ mkt_rows       = 2439
+ lob_rows       = 2438
+ spsc_spins     = 0
+ frame_oversized= 0
+
+── Latency histogram (msg→CSV, 100ns buckets) ──
+  &lt;  2200 ns :       19  (p0.8)
+  &lt;  2300 ns :       86  (p4.3)
+  &lt;  2400 ns :      108  (p8.7)
+  &lt;  2500 ns :       94  (p12.6)
+  &lt;  2600 ns :       77  (p15.7)
+  ...
+  &lt; 12600 ns :        3  (p50.0)
+  ...
+  &lt; 46400 ns :        4  (p90.0)
+  ...
+  &lt; 58300 ns :        1  (p95.0)
+  ...
+  &lt; 99300 ns :        1  (p98.8)
+  &gt; 100000 ns :       30  (overflow)
+
+  p50  ≈ 12600 ns
+  p99  ≈ 100100 ns
+  p999 ≈ 100100 ns
+═════════════════════════════════════
+[main] clean shutdown</code></pre>
+
+      <h3>Output Validation</h3>
+      <table>
+        <thead>
+          <tr><th>File</th><th>Size</th><th>Rows</th><th>Validation</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>market_data_spot_BTCUSDT_2026-06-28.csv</code></td>
+            <td>1,100,131 bytes</td>
+            <td>2,440 including header</td>
+            <td>All rows had 9 columns.</td>
+          </tr>
+          <tr>
+            <td><code>market_data_spot_BTCUSDT_2026-06-28_orderbook.csv</code></td>
+            <td>583,586 bytes</td>
+            <td>2,439 including header</td>
+            <td>All rows had 26 columns; crossed best bid/ask rows: 0.</td>
+          </tr>
+          <tr>
+            <td><code>snapshots_spot_BTCUSDT_2026-06-28.jsonl</code></td>
+            <td>53,896 bytes</td>
+            <td>1 JSONL snapshot entry</td>
+            <td>REST snapshot sidecar was written for replay.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout warn">
+        <strong>Environment note:</strong> this benchmark was run from WSL
+        against files stored under the Windows-mounted project path. That is a
+        convenient validation environment, but it is not the same as a tuned
+        Linux host with local ext4 storage, isolated CPUs, and real-time
+        scheduling. The results should be read as an independently reproduced
+        functional benchmark for this machine, not as an exchange co-location
+        latency claim.
+      </div>
+    </section>
+
+    <section id="ops">
+      <h2>Operational Notes</h2>
+
+      <h3>Graceful Shutdown</h3>
+      <p>
+        Live mode supports duration-based shutdown through
+        <code>--duration</code> and signal-based shutdown through SIGINT or
+        SIGTERM. On shutdown, the processor drains the queue, flushes file
+        writers, prints metrics, and exits.
+      </p>
+
+      <h3>Metrics</h3>
+      <p>
+        At shutdown the program prints counters such as:
+      </p>
+      <ul>
+        <li><code>msgs_received</code></li>
+        <li><code>depth_diff</code>, <code>depth5</code>, <code>trade</code></li>
+        <li><code>parse_errors</code></li>
+        <li><code>reconnects</code></li>
+        <li><code>resync_count</code></li>
+        <li><code>frame_oversized</code></li>
+        <li>latency histogram buckets</li>
+      </ul>
+      <p>
+        These counters are important because a capture system should not merely
+        write files; it should also tell operators whether it stayed healthy.
+      </p>
+
+      <h3>CPU Pinning and Real-Time Scheduling</h3>
+      <p>
+        The options <code>--io-cpu</code> and <code>--proc-cpu</code> request
+        CPU affinity. Pinning a thread to a CPU can reduce cache movement and
+        scheduling jitter. The option <code>--rt-sched</code> requests a
+        real-time scheduler policy. On most Linux systems that requires extra
+        privileges such as <code>CAP_SYS_NICE</code>.
+      </p>
+
+      <h3>Generated Folders</h3>
+      <p>
+        The following are generated artifacts and should normally be deleted
+        before creating a submission zip:
+      </p>
+      <pre><code>build/
+build_asan/
+output/
+replay_test/
+smoke_hft/
+smoke_hft_core/
+benchmark_inputs/
+benchmark_results/</code></pre>
+
+      <h3>Design Trade-Offs</h3>
+      <table>
+        <thead><tr><th>Choice</th><th>Benefit</th><th>Trade-off</th></tr></thead>
+        <tbody>
+          <tr><td>Flat order-book arrays</td><td>Fast top-five extraction and cache-friendly updates.</td><td>Insert/remove uses <code>memmove</code>.</td></tr>
+          <tr><td>Fixed message buffers</td><td>Predictable memory and no per-message allocation.</td><td>Oversized frames must be counted and dropped.</td></tr>
+          <tr><td>SPSC queue</td><td>Fast handoff between two known threads.</td><td>Not suitable for many producers or many consumers.</td></tr>
+          <tr><td>Ring file writer</td><td>Fewer disk syscalls and lower hot-path overhead.</td><td>Rows become durable after flush, not immediately after every write call.</td></tr>
+          <tr><td>Pre-scaled snapshot sidecar</td><td>Exact deterministic replay.</td><td>Sidecar is implementation-specific rather than raw Binance JSON.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>End-to-End Summary</h2>
+      <p>
+        The project starts by reading configuration, fetching REST snapshots,
+        opening output files, and starting the WebSocket client and processor
+        thread. The WebSocket client receives Binance combined-stream messages,
+        timestamps them, stores them in pooled frames, and passes them through an
+        SPSC queue. The processor parses each frame, writes the audit market row,
+        updates the local order book when appropriate, and writes a top-five
+        order-book row. Replay mode uses the same financial logic without live
+        networking, which makes correctness checks and benchmark runs repeatable.
+      </p>
+      <p>
+        The main ideas behind the implementation are: preserve every market
+        message for audit, maintain a deterministic local book, avoid floating
+        point for financial values, keep the hot path allocation-light, and
+        provide enough metrics and replay capability to verify behavior after a
+        run.
+      </p>
+    </section>
+
+    <p class="footer">
+      Binance LOB Capture HFT - C++17 detailed walkthrough.
+    </p>
+  </div>
+</body>
+</html>
